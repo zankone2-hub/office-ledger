@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>辦公室公積金與代墊記帳系統</title>
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --panel: #131519;
+      --panel-2: #191c22;
+      --line: #262a33;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --silver: #d1d5db;
+      --green: #34d399;
+      --red: #f87171;
+      --accent: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 20px;
+    }
+    .brand-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .logo-box {
+      width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px;
+      display: grid; place-items: center; background: var(--panel-2); font-weight: 700; color: var(--silver);
+    }
+    select, input, button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 12px; font-size: 14px;
+    }
+    button { cursor: pointer; transition: 0.15s; }
+    button:hover { border-color: var(--silver); }
+    button.primary { background: var(--text); color: var(--bg); font-weight: 600; border-color: var(--text); }
+    button.danger { border-color: rgba(248,113,113,0.4); color: var(--red); }
+    .date-badge {
+      font-size: 13px; color: var(--silver); background: var(--panel);
+      border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px;
+    }
+    .status-bar {
+      font-size: 12px; color: var(--muted); margin-bottom: 16px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+    }
+    .card-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .big-num { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quick-btn { text-align: left; padding: 10px; background: var(--panel-2); border-radius: 8px; border: 1px solid var(--line); }
+    .quick-btn strong { display: block; font-size: 14px; }
+    .quick-btn span { font-size: 12px; color: var(--muted); }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; gap: 10px; flex-wrap: wrap;
+    }
+    .users-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 24px;
+    }
+    .user-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .user-card.debt { border-color: rgba(248,113,113,0.45); }
+    .user-top { display: flex; justify-content: space-between; align-items: center; }
+    .user-name { font-weight: 600; font-size: 15px; }
+    .user-bal { font-size: 22px; font-weight: 700; }
+    .user-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .mini-btn { padding: 5px 9px; font-size: 12px; }
+    .filters {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .tx-list { display: flex; flex-direction: column; gap: 10px; }
+    .tx-item {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .tx-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+    .tag { background: var(--panel-2); border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; color: var(--silver); }
+    .tx-title { font-weight: 600; font-size: 15px; }
+    .tx-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .tx-right { display: flex; align-items: center; gap: 10px; }
+    .tx-amt { font-size: 18px; font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; place-items: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 20px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; color: var(--silver); margin-bottom: 5px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .split-row {
+      display: grid; grid-template-columns: 1.2fr 0.8fr 1.2fr auto;
+      gap: 6px; margin-bottom: 8px; align-items: center;
+    }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .split-row { grid-template-columns: 1fr 85px auto; }
+      .split-row .item-note { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand-row">
+      <div class="logo-box">帳</div>
+      <select id="projectSelect" onchange="switchProject(this.value)"></select>
+      <button onclick="openNewProjectModal()">+ 新專案</button>
+      <button onclick="openRenameProjectModal()">改專案名</button>
+    </div>
+    <div class="brand-row">
+      <span class="date-badge" id="todayBadge">今日日期載入中...</span>
+      <button class="primary" onclick="openTxModal()">+ 記一筆</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="syncStatus">正在連線 Google 試算表...</span>
+    <button class="mini-btn" onclick="loadData()">重新同步</button>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-label">抽屜應有現金（本專案餘額總和）</div>
+      <div class="big-num" id="drawerCash">$0</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">私人代墊不影響抽屜現金，隨時核對現鈔</div>
+    </div>
+    <div class="card">
+      <div class="card-label">待補款總額（負債成員合計）</div>
+      <div class="big-num neg" id="debtTotal">$0</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;" id="debtCount">0 人待補款</div>
+    </div>
+    <div class="card">
+      <div class="card-label">快速記帳入口</div>
+      <div class="quick-grid">
+        <button class="quick-btn" onclick="openTxModal('advance')">
+          <strong>私人代墊</strong><span>幫同事買便當/飲料</span>
+        </button>
+        <button class="quick-btn" onclick="openTxModal('public_expense')">
+          <strong>公積金訂餐</strong><span>直接從抽屜付現金</span>
+        </button>
+        <button class="quick-btn" onclick="openTxModal('topup')">
+          <strong>個人儲值</strong><span>交錢進公積金帳戶</span>
+        </button>
+        <button class="quick-btn" onclick="openTxModal('borrow')">
+          <strong>臨時借支</strong><span>忘帶錢包先借現金</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h3>辦公室成員餘額 <span id="userCountTag" style="font-size:13px;color:var(--muted);"></span></h3>
+    <button onclick="openAddUserModal()">+ 新增人物</button>
+  </div>
+  <div class="users-grid" id="usersGrid"></div>
+
+  <div class="section-head">
+    <h3>帳務明細與查詢</h3>
+  </div>
+  <div class="card" style="margin-bottom:14px;">
+    <div class="filters">
+      <div>
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">依人物篩選</label>
+        <select id="filterUser" style="width:100%;" onchange="renderTransactions()">
+          <option value="">全部成員</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">依交易類型</label>
+        <select id="filterType" style="width:100%;" onchange="renderTransactions()">
+          <option value="">全部類型</option>
+          <option value="advance">私人代墊</option>
+          <option value="public_expense">公積金訂餐</option>
+          <option value="topup">個人儲值</option>
+          <option value="borrow">臨時借支</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">指定日期查詢</label>
+        <input type="date" id="filterDate" style="width:100%;" onchange="renderTransactions()" />
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">品項 / 備註搜尋</label>
+        <input type="text" id="filterKeyword" style="width:100%;" placeholder="例如：雞腿飯、50嵐..." oninput="renderTransactions()" />
+      </div>
+    </div>
+  </div>
+  <div class="tx-list" id="txList"></div>
+</div>
+
+<!-- 記帳 / 編輯 Modal -->
+<div class="modal-backdrop" id="txModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="txModalTitle">新增記帳</h3>
+      <button class="mini-btn" onclick="closeModal('txModal')">✕</button>
+    </div>
+    <input type="hidden" id="editTxId" />
+    <div class="form-row">
+      <div class="form-group">
+        <label>日期（自動帶入今天，可手動改）</label>
+        <input type="date" id="txDate" style="width:100%;" />
+      </div>
+      <div class="form-group">
+        <label>交易類型</label>
+        <select id="txType" style="width:100%;" onchange="onTxTypeChange()">
+          <option value="advance">私人代墊（先幫人付錢）</option>
+          <option value="public_expense">公積金訂餐（抽屜現金付）</option>
+          <option value="topup">個人儲值（交錢進公積金）</option>
+          <option value="borrow">臨時借支（從抽屜借錢）</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" id="payerGroup">
+        <label>代墊人（誰先掏錢）</label>
+        <select id="txPayer" style="width:100%;"></select>
+      </div>
+      <div class="form-group">
+        <label>標題 / 店家（選填）</label>
+        <input type="text" id="txTitle" style="width:100%;" placeholder="例如：午餐便當、下午茶" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <label style="margin:0;">人員與各自金額明細</label>
+        <button type="button" class="mini-btn" onclick="addSplitRow()">+ 新增一人</button>
+      </div>
+      <div id="splitRows"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--line);">
+      <span style="font-size:13px;color:var(--muted);">單筆總金額</span>
+      <strong id="txTotalPreview" style="font-size:20px;">$0</strong>
+    </div>
+
+    <div class="modal-foot">
+      <button onclick="closeModal('txModal')">取消</button>
+      <button class="primary" id="saveTxBtn" onclick="submitTransaction()">儲存並同步</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用小視窗 Modal -->
+<div class="modal-backdrop" id="smallModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3 id="smallModalTitle">操作</h3>
+      <button class="mini-btn" onclick="closeModal('smallModal')">✕</button>
+    </div>
+    <div id="smallModalBody"></div>
+    <div class="modal-foot">
+      <button onclick="closeModal('smallModal')">取消</button>
+      <button class="primary" id="smallModalConfirm">確認</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbyiGg1zR1ibLmJHEZ0yoHkL0N5-uom6PK1lCLwJa4YLb9gOxW6aDDejmP5DPKcYUK8tCQ/exec";
+
+  let state = {
+    projects: [],
+    users: [],
+    transactions: [],
+    currentProjectId: ""
+  };
+
+  function getTodayStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatMoney(n) {
+    const num = Number(n) || 0;
+    const sign = num > 0 ? "+" : "";
+    return `${sign}$${num.toLocaleString("zh-TW")}`;
+  }
+
+  function formatAbsMoney(n) {
+    return `$${Math.abs(Number(n) || 0).toLocaleString("zh-TW")}`;
+  }
+
+  function setStatus(msg) {
+    document.getElementById("syncStatus").textContent = msg;
+  }
+
+  async function apiGet() {
+    const res = await fetch(`${API_URL}?action=getAllData&_t=${Date.now()}`);
+    const json = await res.json();
+    if (json.status !== "success") throw new Error(json.message || "讀取失敗");
+    return json.data;
+  }
+
+  async function apiPost(payload) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (json.status !== "success") throw new Error(json.message || "寫入失敗");
+    return json.data;
+  }
+
+  async function loadData() {
+    document.getElementById("todayBadge").textContent = `今日日期自動同步：${getTodayStr()}`;
+    setStatus("正在同步 Google 試算表資料...");
+    try {
+      const data = await apiGet();
+      applyData(data);
+      setStatus(`已同步 Google 試算表（更新於 ${new Date().toLocaleTimeString("zh-TW")}）`);
+    } catch (err) {
+      setStatus(`連線提醒：${err.message}（若剛部署請確認「誰可以存取」已選「所有人」）`);
+    }
+  }
+
+  function applyData(data) {
+    state.projects = data.projects || [];
+    state.users = data.users || [];
+    state.transactions = data.transactions || [];
+    if (!state.currentProjectId && state.projects.length > 0) {
+      state.currentProjectId = state.projects[0].project_id;
+    } else if (state.currentProjectId && !state.projects.some(p => p.project_id === state.currentProjectId)) {
+      state.currentProjectId = state.projects[0]?.project_id || "";
+    }
+    renderAll();
+  }
+
+  function switchProject(projId) {
+    state.currentProjectId = projId;
+    renderAll();
+  }
+
+  function getProjectUsers() {
+    return state.users.filter(u => u.project_id === state.currentProjectId);
+  }
+
+  function getProjectTransactions() {
+    return state.transactions
+      .filter(tx => tx.project_id === state.currentProjectId)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
+  function renderAll() {
+    const projSelect = document.getElementById("projectSelect");
+    projSelect.innerHTML = state.projects.map(p =>
+      `<option value="${p.project_id}" ${p.project_id === state.currentProjectId ? "selected" : ""}>${p.project_name}</option>`
+    ).join("");
+
+    const users = getProjectUsers();
+    const drawerSum = users.reduce((acc, u) => acc + (Number(u.balance) || 0), 0);
+    const debtUsers = users.filter(u => (Number(u.balance) || 0) < 0);
+    const debtSum = debtUsers.reduce((acc, u) => acc + Math.abs(Number(u.balance) || 0), 0);
+
+    const drawerEl = document.getElementById("drawerCash");
+    drawerEl.textContent = formatAbsMoney(drawerSum);
+    drawerEl.className = `big-num ${drawerSum < 0 ? "neg" : "pos"}`;
+
+    document.getElementById("debtTotal").textContent = formatAbsMoney(debtSum);
+    document.getElementById("debtCount").textContent = `${debtUsers.length} 人待補款`;
+    document.getElementById("userCountTag").textContent = `${users.length} 人`;
+
+    const usersGrid = document.getElementById("usersGrid");
+    usersGrid.innerHTML = users.map(u => {
+      const bal = Number(u.balance) || 0;
+      const isDebt = bal < 0;
+      return `
+        <div class="user-card ${isDebt ? "debt" : ""}">
+          <div class="user-top">
+            <span class="user-name">${escapeHtml(u.name)}</span>
+            <button class="mini-btn" onclick="openRenameUserModal('${u.user_id}', '${escapeJs(u.name)}')">改名</button>
+          </div>
+          <div class="user-bal ${isDebt ? "neg" : "pos"}">${formatMoney(bal)}</div>
+          <div class="user-actions">
+            <span style="font-size:12px;color:${isDebt ? "var(--red)" : "var(--muted)"};">${isDebt ? "需補款/儲值" : "餘額正常"}</span>
+            <button class="mini-btn" onclick="openQuickTopup('${u.user_id}')">+ 儲值</button>
+          </div>
+        </div>
+      `;
+    }).join("") || `<div class="card" style="color:var(--muted);">目前尚無成員，請點右上角「+ 新增人物」。</div>`;
+
+    const filterUser = document.getElementById("filterUser");
+    const prevFilterUser = filterUser.value;
+    filterUser.innerHTML = `<option value="">全部成員</option>` + users.map(u =>
+      `<option value="${u.user_id}">${escapeHtml(u.name)}</option>`
+    ).join("");
+    filterUser.value = prevFilterUser;
+
+    renderTransactions();
+  }
+
+  function renderTransactions() {
+    const users = getProjectUsers();
+    const userMap = Object.fromEntries(users.map(u => [u.user_id, u.name]));
+    const fUser = document.getElementById("filterUser").value;
+    const fType = document.getElementById("filterType").value;
+    const fDate = document.getElementById("filterDate").value;
+    const fKw = document.getElementById("filterKeyword").value.trim().toLowerCase();
+
+    const typeLabels = {
+      advance: "私人代墊",
+      public_expense: "公積金訂餐",
+      topup: "個人儲值",
+      borrow: "臨時借支"
+    };
+
+    const list = getProjectTransactions().filter(tx => {
+      if (fType && tx.type !== fType) return false;
+      if (fDate && tx.date !== fDate) return false;
+      if (fUser) {
+        const hitPayer = tx.payer_id === fUser;
+        const hitItem = (tx.items || []).some(it => it.user_id === fUser);
+        if (!hitPayer && !hitItem) return false;
+      }
+      if (fKw) {
+        const inTitle = (tx.title || "").toLowerCase().includes(fKw);
+        const inItems = (tx.items || []).some(it => (it.note || "").toLowerCase().includes(fKw));
+        if (!inTitle && !inItems) return false;
+      }
+      return true;
+    });
+
+    const txList = document.getElementById("txList");
+    txList.innerHTML = list.map(tx => {
+      const payerName = tx.payer_id ? (userMap[tx.payer_id] || "未知") : "公積金抽屜";
+      const detailText = (tx.items || []).map(it => {
+        const uname = userMap[it.user_id] || "未知";
+        const noteStr = it.note ? `(${it.note})` : "";
+        return `${uname} $${Number(it.amount) || 0}${noteStr}`;
+      }).join("、");
+
+      return `
+        <div class="tx-item">
+          <div>
+            <div class="tx-meta">
+              <span>${escapeHtml(tx.date)}</span>
+              <span class="tag">${typeLabels[tx.type] || tx.type}</span>
+              ${tx.type === "advance" ? `<span>代墊人：${escapeHtml(payerName)}</span>` : ""}
+              ${tx.updated_at ? `<span class="tag">${escapeHtml(tx.updated_at)}</span>` : ""}
+            </div>
+            <div class="tx-title">${escapeHtml(tx.title || (typeLabels[tx.type] || "記帳項目"))}</div>
+            <div class="tx-sub">${escapeHtml(detailText || "無明細")}</div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amt">${formatAbsMoney(tx.total_amount)}</div>
+            <button class="mini-btn" onclick="openTxModal(null, '${tx.tx_id}')">修改</button>
+            <button class="mini-btn danger" onclick="confirmDeleteTx('${tx.tx_id}')">刪除</button>
+          </div>
+        </div>
+      `;
+    }).join("") || `<div class="card" style="color:var(--muted);">查無符合條件的帳務紀錄。</div>`;
+  }
+
+  function openTxModal(presetType = null, editTxId = null) {
+    const users = getProjectUsers();
+    if (users.length === 0) {
+      alert("請先新增至少一位成員！");
+      return;
+    }
+
+    const payerSel = document.getElementById("txPayer");
+    payerSel.innerHTML = users.map(u => `<option value="${u.user_id}">${escapeHtml(u.name)}</option>`).join("");
+
+    document.getElementById("splitRows").innerHTML = "";
+
+    if (editTxId) {
+      const tx = state.transactions.find(t => t.tx_id === editTxId);
+      if (!tx) return;
+      document.getElementById("txModalTitle").textContent = "修改帳務（儲存後自動回沖重算）";
+      document.getElementById("editTxId").value = tx.tx_id;
+      document.getElementById("txDate").value = tx.date || getTodayStr();
+      document.getElementById("txType").value = tx.type || "advance";
+      document.getElementById("txPayer").value = tx.payer_id || users[0].user_id;
+      document.getElementById("txTitle").value = tx.title || "";
+      onTxTypeChange();
+      (tx.items && tx.items.length ? tx.items : [{ user_id: users[0].user_id, amount: "", note: "" }]).forEach(it => addSplitRow(it));
+    } else {
+      document.getElementById("txModalTitle").textContent = "新增記帳";
+      document.getElementById("editTxId").value = "";
+      document.getElementById("txDate").value = getTodayStr();
+      document.getElementById("txType").value = presetType || "advance";
+      document.getElementById("txPayer").value = users[0].user_id;
+      document.getElementById("txTitle").value = "";
+      onTxTypeChange();
+      addSplitRow();
+      if ((presetType || "advance") === "advance" && users.length > 1) {
+        addSplitRow({ user_id: users[1].user_id, amount: "", note: "" });
+      }
+    }
+
+    recalcTotalPreview();
+    document.getElementById("txModal").classList.add("open");
+  }
+
+  function onTxTypeChange() {
+    const type = document.getElementById("txType").value;
+    document.getElementById("payerGroup").style.display = type === "advance" ? "block" : "none";
+  }
+
+  function addSplitRow(item = {}) {
+    const users = getProjectUsers();
+    const row = document.createElement("div");
+    row.className = "split-row";
+    row.innerHTML = `
+      <select class="item-user">
+        ${users.map(u => `<option value="${u.user_id}" ${u.user_id === item.user_id ? "selected" : ""}>${escapeHtml(u.name)}</option>`).join("")}
+      </select>
+      <input type="number" class="item-amt" placeholder="金額" min="0" step="1" value="${item.amount ?? ""}" oninput="recalcTotalPreview()" />
+      <input type="text" class="item-note" placeholder="品項備註（選填）" value="${escapeHtml(item.note || "")}" />
+      <button type="button" class="mini-btn danger" onclick="this.parentElement.remove(); recalcTotalPreview();">✕</button>
+    `;
+    document.getElementById("splitRows").appendChild(row);
+    recalcTotalPreview();
+  }
+
+  function recalcTotalPreview() {
+    let sum = 0;
+    document.querySelectorAll("#splitRows .item-amt").forEach(inp => {
+      sum += Number(inp.value) || 0;
+    });
+    document.getElementById("txTotalPreview").textContent = formatAbsMoney(sum);
+    return sum;
+  }
+
+  async function submitTransaction() {
+    const items = [];
+    document.querySelectorAll("#splitRows .split-row").forEach(row => {
+      const uid = row.querySelector(".item-user").value;
+      const amt = Number(row.querySelector(".item-amt").value) || 0;
+      const note = row.querySelector(".item-note").value.trim();
+      if (uid && amt > 0) items.push({ user_id: uid, amount: amt, note });
+    });
+
+    if (items.length === 0) {
+      alert("請至少輸入一位人員與大於 0 的金額！");
+      return;
+    }
+
+    const totalAmount = items.reduce((s, x) => s + x.amount, 0);
+    const tx = {
+      tx_id: document.getElementById("editTxId").value || "",
+      project_id: state.currentProjectId,
+      date: document.getElementById("txDate").value || getTodayStr(),
+      type: document.getElementById("txType").value,
+      payer_id: document.getElementById("txType").value === "advance" ? document.getElementById("txPayer").value : "",
+      total_amount: totalAmount,
+      title: document.getElementById("txTitle").value.trim(),
+      items
+    };
+
+    const btn = document.getElementById("saveTxBtn");
+    btn.disabled = true;
+    setStatus("正在儲存並重算餘額...");
+    try {
+      const data = await apiPost({ action: "saveTransaction", tx });
+      applyData(data);
+      closeModal("txModal");
+      setStatus(`已同步更新（${new Date().toLocaleTimeString("zh-TW")}）`);
+    } catch (err) {
+      alert("儲存失敗：" + err.message);
+      setStatus("儲存失敗");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function confirmDeleteTx(txId) {
+    if (!confirm("確定要刪除這筆帳務嗎？系統會自動回沖還原相關人員餘額。")) return;
+    setStatus("正在刪除並回沖餘額...");
+    try {
+      const data = await apiPost({ action: "deleteTransaction", tx_id: txId });
+      applyData(data);
+      setStatus(`已刪除並還原餘額（${new Date().toLocaleTimeString("zh-TW")}）`);
+    } catch (err) {
+      alert("刪除失敗：" + err.message);
+    }
+  }
+
+  function openSmallModal(title, html, onConfirm) {
+    document.getElementById("smallModalTitle").textContent = title;
+    document.getElementById("smallModalBody").innerHTML = html;
+    const btn = document.getElementById("smallModalConfirm");
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await onConfirm();
+        closeModal("smallModal");
+      } catch (err) {
+        alert("操作失敗：" + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    document.getElementById("smallModal").classList.add("open");
+  }
+
+  function openNewProjectModal() {
+    openSmallModal("新增辦公室 / 專案", `
+      <div class="form-group">
+        <label>專案名稱</label>
+        <input type="text" id="newProjName" style="width:100%;" placeholder="例如：二號辦公室" />
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="copyUsersChk" checked /> 一併複製目前專案的成員名單（餘額皆從 0 開始）</label>
+      </div>
+    `, async () => {
+      const name = document.getElementById("newProjName").value.trim();
+      if (!name) throw new Error("請輸入專案名稱");
+      const copyFrom = document.getElementById("copyUsersChk").checked ? state.currentProjectId : "";
+      const data = await apiPost({ action: "addProject", project_name: name, copy_from_project_id: copyFrom });
+      const created = data.projects[data.projects.length - 1];
+      if (created) state.currentProjectId = created.project_id;
+      applyData(data);
+    });
+  }
+
+  function openRenameProjectModal() {
+    const curr = state.projects.find(p => p.project_id === state.currentProjectId);
+    openSmallModal("修改專案名稱", `
+      <div class="form-group">
+        <label>新名稱</label>
+        <input type="text" id="renameProjInput" style="width:100%;" value="${escapeHtml(curr?.project_name || "")}" />
+      </div>
+    `, async () => {
+      const name = document.getElementById("renameProjInput").value.trim();
+      if (!name) throw new Error("名稱不可空白");
+      const data = await apiPost({ action: "renameProject", project_id: state.currentProjectId, project_name: name });
+      applyData(data);
+    });
+  }
+
+  function openAddUserModal() {
+    openSmallModal("新增辦公室成員", `
+      <div class="form-group">
+        <label>成員姓名</label>
+        <input type="text" id="newUserName" style="width:100%;" placeholder="例如：小明" />
+      </div>
+      <div class="form-group">
+        <label>初始餘額（選填，預設 0）</label>
+        <input type="number" id="newUserBal" style="width:100%;" value="0" />
+      </div>
+    `, async () => {
+      const name = document.getElementById("newUserName").value.trim();
+      if (!name) throw new Error("請輸入姓名");
+      const bal = Number(document.getElementById("newUserBal").value) || 0;
+      const data = await apiPost({ action: "addUser", project_id: state.currentProjectId, name, initial_balance: bal });
+      applyData(data);
+    });
+  }
+
+  function openRenameUserModal(userId, oldName) {
+    openSmallModal("修改成員名稱", `
+      <div class="form-group">
+        <label>新姓名</label>
+        <input type="text" id="renameUserInput" style="width:100%;" value="${escapeHtml(oldName)}" />
+      </div>
+    `, async () => {
+      const name = document.getElementById("renameUserInput").value.trim();
+      if (!name) throw new Error("姓名不可空白");
+      const data = await apiPost({ action: "renameUser", user_id: userId, name });
+      applyData(data);
+    });
+  }
+
+  function openQuickTopup(userId) {
+    const u = state.users.find(x => x.user_id === userId);
+    openSmallModal(`個人儲值 — ${u?.name || ""}`, `
+      <div class="form-group">
+        <label>儲值金額</label>
+        <input type="number" id="quickTopupAmt" style="width:100%;" placeholder="例如：1000" min="1" />
+      </div>
+      <div class="form-group">
+        <label>備註（選填）</label>
+        <input type="text" id="quickTopupNote" style="width:100%;" placeholder="例如：交現金儲值" />
+      </div>
+    `, async () => {
+      const amt = Number(document.getElementById("quickTopupAmt").value) || 0;
+      if (amt <= 0) throw new Error("請輸入大於 0 的金額");
+      const note = document.getElementById("quickTopupNote").value.trim() || "個人儲值";
+      const data = await apiPost({
+        action: "saveTransaction",
+        tx: {
+          project_id: state.currentProjectId,
+          date: getTodayStr(),
+          type: "topup",
+          payer_id: "",
+          total_amount: amt,
+          title: note,
+          items: [{ user_id: userId, amount: amt, note }]
+        }
+      });
+      applyData(data);
+    });
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function escapeJs(s) {
+    return String(s ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  }
+
+  loadData();
+</script>
+</body>
+</html>
